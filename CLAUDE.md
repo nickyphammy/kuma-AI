@@ -60,6 +60,8 @@ ollama ps            # what the resource panel mirrors
 
 ```
 src/
+  middleware.ts                    /api/* local-origin guard: Host + Origin
+                                   allowlist (DNS-rebinding + CSRF defence)
   app/
     layout.tsx                     root layout, fonts, dark theme
     page.tsx                       single-screen shell: chat + right rail
