@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>kumaUI — Architecture</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #111823;
+    --panel-2: #0e141d;
+    --border: #223042;
+    --text: #dbe4f0;
+    --muted: #8ba0b8;
+    --client: #60a5fa;
+    --api: #a78bfa;
+    --lib: #fbbf24;
+    --local: #34d399;
+    --edge: #3a4656;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  header h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: 0.2px; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  .flows { display: flex; gap: 6px; flex-wrap: wrap; }
+  .flows button {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .flows button .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .flows button:hover { color: var(--text); }
+  .flows button.active { color: #fff; background: #1a2433; border-color: var(--fc, #7dd3fc); box-shadow: 0 0 0 1px var(--fc, #7dd3fc) inset; }
+  .flows button .dot { color: var(--fc, var(--muted)); }
+  .flows button .tag {
+    font-size: 10px; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 4px; padding: 0 4px; letter-spacing: 0.3px;
+  }
+  .zoom { margin-left: auto; display: flex; gap: 6px; }
+  .zoom button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; width: 28px; height: 28px; cursor: pointer; font: inherit;
+  }
+  .zoom button.wide { width: auto; padding: 0 10px; font-size: 12px; color: var(--muted); }
+  .zoom button:hover { border-color: var(--muted); }
+  main { flex: 1; display: flex; min-height: 0; }
+  #canvasWrap { flex: 1; position: relative; overflow: hidden; cursor: grab; }
+  #canvasWrap.panning { cursor: grabbing; }
+  svg { width: 100%; height: 100%; display: block; }
+  aside {
+    width: 320px;
+    border-left: 1px solid var(--border);
+    background: var(--panel-2);
+    padding: 16px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  aside h2 { font-size: 13px; margin: 0 0 6px; font-weight: 650; }
+  aside .path {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; color: var(--muted); word-break: break-all; margin-bottom: 10px;
+  }
+  aside p { color: var(--text); font-size: 13px; margin: 0 0 10px; }
+  aside .hint { color: var(--muted); font-size: 12.5px; }
+  .badge {
+    display: inline-block; font-size: 10.5px; padding: 1px 8px; border-radius: 999px;
+    border: 1px solid; margin-bottom: 10px; margin-right: 6px; letter-spacing: 0.3px;
+  }
+  ol.steps { padding-left: 0; margin: 10px 0 0; list-style: none; counter-reset: step; }
+  ol.steps li {
+    counter-increment: step; position: relative; padding: 6px 0 6px 32px;
+    font-size: 12.5px; color: var(--text); border-top: 1px solid var(--border);
+  }
+  ol.steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 7px;
+    width: 20px; height: 20px; border-radius: 50%; background: var(--fc, #7dd3fc);
+    color: #0b0f14; font-weight: 700; font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  footer.legend {
+    display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+    padding: 8px 16px; border-top: 1px solid var(--border);
+    background: var(--panel-2); font-size: 12px; color: var(--muted);
+  }
+  .legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .dash {
+    display: inline-block; width: 22px; height: 0; border-top: 2px dashed var(--muted);
+    margin-right: 6px; vertical-align: 3px;
+  }
+
+  /* --- SVG element styles --- */
+  .col-label { fill: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: 1.4px; text-transform: uppercase; }
+  .node { cursor: pointer; }
+  .node rect { fill: var(--panel); stroke-width: 1.5; transition: filter .15s; }
+  .node:hover rect { filter: brightness(1.35); }
+  .node.selected rect { stroke-width: 2.5; filter: brightness(1.35); }
+  .node text.label { fill: var(--text); font-size: 13px; font-weight: 600; }
+  .node text.sub { fill: var(--muted); font-size: 10.5px; }
+  .node.planned rect { stroke-dasharray: 5 4; fill: var(--panel-2); }
+  .node.planned text.label { fill: var(--muted); }
+  .node .plan-tag { fill: var(--muted); font-size: 9px; letter-spacing: 0.8px; }
+  .edge { fill: none; stroke: var(--edge); stroke-width: 1.6; transition: stroke .2s, opacity .2s; }
+  .edge.planned { stroke-dasharray: 5 5; }
+  .edge.hot { stroke-width: 2.6; stroke-dasharray: 7 5; animation: march 0.7s linear infinite; }
+  .edge-hit { fill: none; stroke: transparent; stroke-width: 14; }
+  @keyframes march { to { stroke-dashoffset: -12; } }
+  .dim { opacity: 0.16; }
+  .step-badge circle { stroke: var(--bg); stroke-width: 2; }
+  .step-badge text { fill: #0b0f14; font-size: 11px; font-weight: 700; text-anchor: middle; }
+  .edge-label { fill: var(--muted); font-size: 10.5px; }
+  .edge-label.hot-label { fill: var(--text); }
+  marker path { fill: var(--edge); }
+
+  @media (max-width: 760px) {
+    main { flex-direction: column; }
+    aside { width: 100%; max-height: 40%; border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>kumaUI <span>· architecture &amp; request flows</span></h1>
+  <div class="flows" id="flowButtons"></div>
+  <div class="zoom">
+    <button id="zoomIn" title="Zoom in">+</button>
+    <button id="zoomOut" title="Zoom out">−</button>
+    <button id="zoomReset" class="wide" title="Reset view">Reset</button>
+  </div>
+</header>
+
+<main>
+  <div id="canvasWrap">
+    <svg id="svg" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z"></path>
+        </marker>
+      </defs>
+      <g id="viewport">
+        <g id="columns"></g>
+        <g id="edges"></g>
+        <g id="badges"></g>
+        <g id="nodes"></g>
+      </g>
+    </svg>
+  </div>
+  <aside id="sidebar"></aside>
+</main>
+
+<footer class="legend">
+  <span><span class="sw" style="background:var(--client)"></span>Browser (client components + hooks)</span>
+  <span><span class="sw" style="background:var(--api)"></span>Next.js API routes (server proxy)</span>
+  <span><span class="sw" style="background:var(--lib)"></span>Server lib</span>
+  <span><span class="sw" style="background:var(--local)"></span>Local machine (outside the app)</span>
+  <span><span class="dash"></span>Planned — V2 vault RAG, not yet in the codebase</span>
+</footer>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------ data --- */
+
+const LAYER_COLOR = {
+  client: getCss("--client"),
+  api: getCss("--api"),
+  lib: getCss("--lib"),
+  local: getCss("--local"),
+};
+
+function getCss(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+const COLUMNS = [
+  { label: "Browser", x: 50, w: 250 },
+  { label: "API routes", x: 440, w: 230 },
+  { label: "Server lib", x: 800, w: 240 },
+  { label: "Local machine", x: 1160, w: 280 },
+];
+
+const NODES = [
+  // -- Browser ----------------------------------------------------------------
+  { id: "page", layer: "client", x: 50, y: 70, w: 250, h: 52,
+    label: "App shell", sub: "page.tsx · layout.tsx",
+    path: "src/app/page.tsx",
+    desc: "Single-screen shell: chat on the left, right rail with the Resources tab. Root layout owns fonts and the dark theme. Composes every other client component." },
+  { id: "chatui", layer: "client", x: 50, y: 160, w: 250, h: 62,
+    label: "Chat panel", sub: "ChatPanel · MessageList · ChatInput + useChat",
+    path: "src/components/chat/ · src/hooks/useChat.ts",
+    desc: "Message state and the streaming fetch live in useChat. Tokens are appended to the last assistant message as NDJSON lines arrive — a full generation is never buffered before rendering." },
+  { id: "modelselect", layer: "client", x: 50, y: 260, w: 250, h: 56,
+    label: "Model select", sub: "ModelSelect + useModels",
+    path: "src/components/models/ModelSelect.tsx · src/hooks/useModels.ts",
+    desc: "Dropdown of installed models from /api/ollama/tags. Models are name:tag strings — deduped on digest, displayed by name. Offers the pull dialog when a model isn't installed." },
+  { id: "pulldialog", layer: "client", x: 50, y: 354, w: 250, h: 56,
+    label: "Pull model dialog", sub: "PullModelDialog (catalog.ts)",
+    path: "src/components/models/PullModelDialog.tsx · src/lib/catalog.ts",
+    desc: "Streams a model download with live progress. Pull lines only carry total/completed during layer downloads — other lines are status-only, so the UI guards before computing a percentage. The curated pullable list comes from lib/catalog.ts." },
+  { id: "respanel", layer: "client", x: 50, y: 448, w: 250, h: 62,
+    label: "Resource panel", sub: "ResourcePanel · RunningModelRow + useOllamaPs",
+    path: "src/components/resources/ · src/hooks/useOllamaPs.ts",
+    desc: "Mirrors `ollama ps` — polls every 3 s. Shows RAM vs VRAM split (size − size_vram = CPU portion; size_vram of 0 means fully on CPU, i.e. slow) and expires_at. Unload frees memory but keeps weights on disk; delete removes them and is confirmed via ConfirmDeleteDialog." },
+  { id: "statuspill", layer: "client", x: 50, y: 548, w: 250, h: 56,
+    label: "Daemon status pill", sub: "OfflineState + useDaemonStatus",
+    path: "src/components/OfflineState.tsx · src/hooks/useDaemonStatus.ts",
+    desc: "Health check against /api/ollama/version. When Ollama is down the UI says so plainly, with the command to fix it (`ollama serve`) — it never fakes a response or silently swallows the error." },
+  { id: "vaultpanel", layer: "client", x: 50, y: 680, w: 250, h: 62, planned: true,
+    label: "Vault panel", sub: "VaultPanel · VaultStatusCard + useVaultIndex",
+    path: "src/components/vault/ (planned)",
+    desc: "V2 — second tab of the right rail. Shows vault + index health and drives a streaming incremental re-index. Retrieved chunks are previewed per answer so grounding is inspectable." },
+
+  // -- API routes -------------------------------------------------------------
+  { id: "api-chat", layer: "api", x: 440, y: 170, w: 230, h: 44,
+    label: "POST /api/ollama/chat", sub: "streams a completion",
+    path: "src/app/api/ollama/chat/route.ts",
+    desc: "Relays a chat request to the daemon and passes the upstream NDJSON bytes through unchanged — the Ollama line shape *is* the client contract. The browser never talks to :11434 directly; this proxy is where timeouts and error shaping live." },
+  { id: "api-tags", layer: "api", x: 440, y: 266, w: 230, h: 44,
+    label: "GET /api/ollama/tags", sub: "installed models",
+    path: "src/app/api/ollama/tags/route.ts",
+    desc: "Lists models installed on disk. Backs the model dropdown and the \"is it installed yet?\" check after a pull." },
+  { id: "api-pull", layer: "api", x: 440, y: 360, w: 230, h: 44,
+    label: "POST /api/ollama/pull", sub: "streams a download",
+    path: "src/app/api/ollama/pull/route.ts",
+    desc: "Streams model-download progress as NDJSON passthrough. Long-running: maxDuration 3600, no buffering." },
+  { id: "api-ps", layer: "api", x: 440, y: 442, w: 230, h: 44,
+    label: "GET /api/ollama/ps", sub: "loaded models",
+    path: "src/app/api/ollama/ps/route.ts",
+    desc: "What is loaded in RAM/VRAM right now, with size, size_vram and expires_at (Ollama auto-evicts after ~5 min idle by default)." },
+  { id: "api-unload", layer: "api", x: 440, y: 504, w: 230, h: 44,
+    label: "POST unload · delete", sub: "evict / remove from disk",
+    path: "src/app/api/ollama/unload/route.ts · delete/route.ts",
+    desc: "Unload sends keep_alive: 0 via /api/generate — frees memory, keeps weights on disk. Delete removes the blob from disk (DELETE /api/delete) and requires a re-pull; the UI confirms first." },
+  { id: "api-version", layer: "api", x: 440, y: 566, w: 230, h: 44,
+    label: "GET /api/ollama/version", sub: "daemon health check",
+    path: "src/app/api/ollama/version/route.ts",
+    desc: "Cheapest possible daemon probe; backs the header status pill and the offline state." },
+  { id: "api-vault-status", layer: "api", x: 440, y: 680, w: 230, h: 44, planned: true,
+    label: "GET /api/vault/status", sub: "vault + index health",
+    path: "src/app/api/vault/status/route.ts (planned)",
+    desc: "V2 — always returns 200 with an honest health report: vault path set/readable, index present, embedding model installed (matching both nomic-embed-text and :latest)." },
+  { id: "api-vault-index", layer: "api", x: 440, y: 742, w: 230, h: 44, planned: true,
+    label: "POST /api/vault/index", sub: "streams a re-index",
+    path: "src/app/api/vault/index/route.ts (planned)",
+    desc: "V2 — streams an incremental re-index as a tagged NDJSON union (t: \"start\" | \"file\" | \"done\" | \"error\"). Clients switch on t and ignore unknown values, so new line types are non-breaking." },
+  { id: "api-vault-chat", layer: "api", x: 440, y: 804, w: 230, h: 44, planned: true,
+    label: "POST /api/vault/chat", sub: "RAG answer + sources · /search preview",
+    path: "src/app/api/vault/chat/route.ts · search/route.ts (planned)",
+    desc: "V2 — /chat streams a grounded answer as a tagged union (\"sources\" first, then \"token\" lines, then \"done\"); /search is the retrieval-only preview. The vault path never comes from the request body — server environment only." },
+
+  // -- Server lib -------------------------------------------------------------
+  { id: "lib-ollama", layer: "lib", x: 800, y: 330, w: 240, h: 70,
+    label: "lib/ollama.ts", sub: "typed server-side Ollama client",
+    path: "src/lib/ollama.ts",
+    desc: "The only place the app talks to the daemon. Reads OLLAMA_HOST with a http://127.0.0.1:11434 fallback (127.0.0.1, not localhost — Node 18+ resolves localhost to ::1 first). Never imported into a \"use client\" file." },
+  { id: "lib-ndjson", layer: "lib", x: 800, y: 470, w: 240, h: 62,
+    label: "Streaming helpers", sub: "ndjson.ts · api/_shared.ts",
+    path: "src/lib/ndjson.ts · src/app/api/_shared.ts · src/app/api/ollama/_shared.ts",
+    desc: "readNdjson<T> is the single NDJSON reader used by every client; routes use passthroughStream / ndjsonResponse and errorResponse. One JSON object per line, application/x-ndjson, no-cache, X-Accel-Buffering: no." },
+  { id: "lib-rag", layer: "lib", x: 800, y: 690, w: 240, h: 88, planned: true,
+    label: "RAG pipeline", sub: "vault · chunk · indexer · store · retrieve · prompt",
+    path: "src/lib/rag/ (planned)",
+    desc: "V2 — filesystem walk + hashing, header-aware markdown chunking (the `---` footer is stripped from embedded text but its wikilinks are kept as graph metadata), per-model embed prefixes (search_document: / search_query: for nomic-embed-text), a VectorStore with the embedding model + dimension recorded in the index header (index discarded on mismatch), top-k retrieval, and the RAG system prompt. RAG turns always send options.num_ctx explicitly — the 4096 default silently truncates the context block away." },
+
+  // -- Local machine ----------------------------------------------------------
+  { id: "ollamad", layer: "local", x: 1160, y: 300, w: 280, h: 96,
+    label: "Ollama daemon", sub: "http://127.0.0.1:11434 — /api/chat · /api/tags · /api/ps · /api/pull · /api/generate · /api/delete · /api/embed",
+    path: "external — `ollama serve`",
+    desc: "The only backend dependency. Runs the models, owns the weights on disk, streams NDJSON. Must be started separately (`ollama serve` or the Ollama app). No cloud providers, no API keys, no telemetry — ever." },
+  { id: "vaultfs", layer: "local", x: 1160, y: 690, w: 280, h: 56, planned: true,
+    label: "Obsidian vault", sub: "read-only filesystem",
+    path: "path from server env (never from a request)",
+    desc: "V2 — your notes, opened read-only. The path comes from server environment only; no route accepts a vault root, absolute path, or `..` segment from the browser (a browser-settable read path is an arbitrary-file-read primitive)." },
+  { id: "datadir", layer: "local", x: 1160, y: 784, w: 280, h: 52, planned: true,
+    label: "data/ — vector index", sub: "gitignored, never leaves the machine",
+    path: "data/ (planned)",
+    desc: "V2 — the persisted embedding index. Header records embedding model + dimension so vectors from two models are never mixed (cross-space cosine scores are silently, plausibly wrong). Note text goes nowhere except the local daemon." },
+];
+
+const EDGES = [
+  // V1
+  { id: "e-tags", from: "modelselect", to: "api-tags" },
+  { id: "e-chat", from: "chatui", to: "api-chat" },
+  { id: "e-pull", from: "pulldialog", to: "api-pull" },
+  { id: "e-ps", from: "respanel", to: "api-ps", label: "poll 3 s" },
+  { id: "e-unload", from: "respanel", to: "api-unload" },
+  { id: "e-version", from: "statuspill", to: "api-version" },
+  { id: "e-chat-lib", from: "api-chat", to: "lib-ollama" },
+  { id: "e-tags-lib", from: "api-tags", to: "lib-ollama" },
+  { id: "e-pull-lib", from: "api-pull", to: "lib-ollama" },
+  { id: "e-ps-lib", from: "api-ps", to: "lib-ollama" },
+  { id: "e-unload-lib", from: "api-unload", to: "lib-ollama" },
+  { id: "e-version-lib", from: "api-version", to: "lib-ollama" },
+  { id: "e-lib-daemon", from: "lib-ollama", to: "ollamad", label: "HTTP · NDJSON streams" },
+  // V2 (planned)
+  { id: "e-vp-status", from: "vaultpanel", to: "api-vault-status", planned: true },
+  { id: "e-vp-index", from: "vaultpanel", to: "api-vault-index", planned: true },
+  { id: "e-chat-vchat", from: "chatui", to: "api-vault-chat", planned: true },
+  { id: "e-vindex-rag", from: "api-vault-index", to: "lib-rag", planned: true },
+  { id: "e-vchat-rag", from: "api-vault-chat", to: "lib-rag", planned: true },
+  { id: "e-rag-vault", from: "lib-rag", to: "vaultfs", planned: true, label: "walk + read notes" },
+  { id: "e-rag-daemon", from: "lib-rag", to: "ollamad", planned: true, label: "/api/embed · /api/chat" },
+  { id: "e-rag-data", from: "lib-rag", to: "datadir", planned: true, label: "persist / load vectors" },
+];
+
+const FLOWS = [
+  { id: "all", label: "All", color: "#7dd3fc" },
+  { id: "chat", label: "Chat", color: "#60a5fa", steps: [
+    { edge: "e-tags", text: "ModelSelect loads the installed-model list from GET /api/ollama/tags (deduped on digest)." },
+    { edge: "e-chat", text: "You send a message. useChat POSTs the full history to /api/ollama/chat and starts reading the response stream." },
+    { edge: "e-chat-lib", text: "The route hands the request to lib/ollama.ts — the single server-side client for the daemon." },
+    { edge: "e-lib-daemon", text: "The daemon generates. NDJSON token lines stream back through the route unchanged (the upstream shape is the client contract) and MessageList renders them as they arrive — never buffered." },
+  ]},
+  { id: "pull", label: "Pull model", color: "#f0abfc", steps: [
+    { edge: "e-pull", text: "PullModelDialog POSTs the chosen name:tag to /api/ollama/pull and reads progress with readNdjson." },
+    { edge: "e-pull-lib", text: "The route relays to the daemon via lib/ollama.ts. maxDuration 3600 — downloads take a while." },
+    { edge: "e-lib-daemon", text: "The daemon downloads layers, streaming progress lines. Only layer-download lines carry total/completed — status-only lines (\"verifying sha256 digest\") are guarded before dividing." },
+    { edge: "e-tags", text: "On completion the model list is refreshed via /api/ollama/tags so the new model appears in the dropdown." },
+  ]},
+  { id: "monitor", label: "Monitor & manage", color: "#34d399", steps: [
+    { edge: "e-version", text: "useDaemonStatus probes GET /api/ollama/version for the header pill. If the daemon is down, the UI says so plainly with the fix (`ollama serve`)." },
+    { edge: "e-ps", text: "useOllamaPs polls GET /api/ollama/ps every 3 s: what's loaded, RAM vs VRAM split (size − size_vram), and when Ollama will auto-evict (expires_at)." },
+    { edge: "e-unload", text: "Unload sends keep_alive: 0 (frees memory, weights stay on disk); delete removes the blob from disk after an explicit confirmation — the UI keeps the two clearly distinct." },
+    { edge: "e-lib-daemon", text: "All of it goes through lib/ollama.ts to the daemon — the browser never talks to :11434 directly." },
+  ]},
+  { id: "index", label: "Index vault", color: "#fbbf24", planned: true, steps: [
+    { edge: "e-vp-status", text: "VaultPanel checks GET /api/vault/status: vault path readable, embedding model installed, index present. Always a 200 with an honest report." },
+    { edge: "e-vp-index", text: "You start a re-index. POST /api/vault/index streams tagged events (t: \"start\" / \"file\" / \"done\") that drive the progress UI." },
+    { edge: "e-vindex-rag", text: "The route runs the incremental indexer in lib/rag/." },
+    { edge: "e-rag-vault", text: "The indexer walks the vault read-only, hashes files to skip unchanged notes, and chunks markdown header-aware (stripping the `---` footer from embedded text, keeping its wikilinks as metadata)." },
+    { edge: "e-rag-daemon", text: "Chunks are embedded in batches via /api/embed with the search_document: prefix (nomic-embed-text is asymmetric — omitting prefixes silently degrades retrieval)." },
+    { edge: "e-rag-data", text: "Vectors are persisted to gitignored data/ with the embedding model + dimension in the header; a mismatched index is discarded, never mixed." },
+  ]},
+  { id: "ragchat", label: "RAG chat", color: "#fb7185", planned: true, steps: [
+    { edge: "e-chat-vchat", text: "With the vault active, useChat POSTs the question to /api/vault/chat instead of the plain chat route." },
+    { edge: "e-vchat-rag", text: "The route embeds the query (search_query: prefix), runs top-k search over the store, and builds the context block + RAG system message." },
+    { edge: "e-rag-data", text: "Retrieval hits the persisted index in data/. If nothing relevant is retrieved, the answer says so — an ungrounded answer is never allowed to look grounded." },
+    { edge: "e-rag-daemon", text: "Generation calls /api/chat with options.num_ctx set explicitly — the 4096 default would silently truncate the system message and context block away by turn two or three." },
+    { edge: "e-chat-vchat", text: "The response streams back as a tagged union: a \"sources\" line first (rendered by MessageSources with citations back to the notes), then \"token\" lines, then \"done\" with stats." },
+  ]},
+];
+
+/* ------------------------------------------------------------------ render --- */
+
+const svg = document.getElementById("svg");
+const viewport = document.getElementById("viewport");
+const gCols = document.getElementById("columns");
+const gEdges = document.getElementById("edges");
+const gBadges = document.getElementById("badges");
+const gNodes = document.getElementById("nodes");
+const sidebar = document.getElementById("sidebar");
+const flowButtons = document.getElementById("flowButtons");
+
+const WORLD = { w: 1500, h: 900 };
+const nodeById = Object.fromEntries(NODES.map((n) => [n.id, n]));
+const flowById = Object.fromEntries(FLOWS.map((f) => [f.id, f]));
+
+let activeFlow = "all";
+let selectedNode = null;
+
+function el(name, attrs, parent) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function wrapText(textEl, str, maxChars) {
+  const words = str.split(" ");
+  let line = "";
+  const lines = [];
+  for (const w of words) {
+    if ((line + " " + w).trim().length > maxChars) { lines.push(line.trim()); line = w; }
+    else line += " " + w;
+  }
+  if (line.trim()) lines.push(line.trim());
+  const x = textEl.getAttribute("x");
+  lines.forEach((l, i) => {
+    const t = el("tspan", { x, dy: i === 0 ? 0 : 13 }, textEl);
+    t.textContent = l;
+  });
+  return lines.length;
+}
+
+function drawColumns() {
+  for (const c of COLUMNS) {
+    const t = el("text", { class: "col-label", x: c.x, y: 40 }, gCols);
+    t.textContent = c.label;
+  }
+}
+
+function drawNodes() {
+  for (const n of NODES) {
+    const g = el("g", { class: "node" + (n.planned ? " planned" : ""), "data-id": n.id }, gNodes);
+    el("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 9, stroke: LAYER_COLOR[n.layer] }, g);
+    const label = el("text", { class: "label", x: n.x + 12, y: n.y + 21 }, g);
+    label.textContent = n.label;
+    const sub = el("text", { class: "sub", x: n.x + 12, y: n.y + 37 }, g);
+    wrapText(sub, n.sub, Math.floor((n.w - 24) / 5.4));
+    if (n.planned) {
+      const tag = el("text", { class: "plan-tag", x: n.x + n.w - 12, y: n.y + 15, "text-anchor": "end" }, g);
+      tag.textContent = "PLANNED";
+    }
+    g.addEventListener("click", (ev) => { ev.stopPropagation(); selectNode(n.id); });
+    g.addEventListener("mouseenter", () => hoverNode(n.id, true));
+    g.addEventListener("mouseleave", () => hoverNode(n.id, false));
+  }
+}
+
+function edgePath(e) {
+  const a = nodeById[e.from], b = nodeById[e.to];
+  const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+  const x2 = b.x, y2 = b.y + b.h / 2;
+  const dx = Math.max(50, (x2 - x1) / 2);
+  return { d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`,
+           mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
+}
+
+function drawEdges() {
+  for (const e of EDGES) {
+    const { d, mx, my } = edgePath(e);
+    const g = el("g", { "data-edge": e.id }, gEdges);
+    e.pathEl = el("path", { class: "edge" + (e.planned ? " planned" : ""), d, "marker-end": "url(#arrow)" }, g);
+    el("path", { class: "edge-hit", d }, g);
+    if (e.label) {
+      e.labelEl = el("text", { class: "edge-label", x: mx, y: my - 8, "text-anchor": "middle" }, g);
+      e.labelEl.textContent = e.label;
+    }
+    e.mx = mx; e.my = my;
+    g.addEventListener("mouseenter", () => { if (activeFlow === "all") e.pathEl.style.stroke = "#7dd3fc"; });
+    g.addEventListener("mouseleave", () => { e.pathEl.style.stroke = ""; });
+  }
+}
+
+/* ------------------------------------------------------------ interaction --- */
+
+function nodesInFlow(flow) {
+  const ids = new Set();
+  for (const s of flow.steps || []) {
+    const e = EDGES.find((x) => x.id === s.edge);
+    ids.add(e.from); ids.add(e.to);
+  }
+  return ids;
+}
+
+function applyFlow(flowId) {
+  activeFlow = flowId;
+  const flow = flowById[flowId];
+  document.documentElement.style.setProperty("--fc", flow.color);
+
+  for (const btn of flowButtons.children) {
+    btn.classList.toggle("active", btn.dataset.flow === flowId);
+  }
+
+  gBadges.innerHTML = "";
+
+  if (flowId === "all") {
+    for (const e of EDGES) { e.pathEl.classList.remove("hot", "dim"); e.pathEl.style.stroke = ""; e.labelEl?.classList.remove("dim", "hot-label"); }
+    for (const g of gNodes.children) g.classList.remove("dim");
+  } else {
+    const stepEdges = flow.steps.map((s) => s.edge);
+    const hotSet = new Set(stepEdges);
+    const hotNodes = nodesInFlow(flow);
+    for (const e of EDGES) {
+      const hot = hotSet.has(e.id);
+      e.pathEl.classList.toggle("hot", hot);
+      e.pathEl.classList.toggle("dim", !hot);
+      e.pathEl.style.stroke = hot ? flow.color : "";
+      e.labelEl?.classList.toggle("dim", !hot);
+      e.labelEl?.classList.toggle("hot-label", hot);
+    }
+    for (const g of gNodes.children) {
+      g.classList.toggle("dim", !hotNodes.has(g.dataset.id));
+    }
+    // numbered badges at edge midpoints (first occurrence of each edge only)
+    const seen = new Set();
+    flow.steps.forEach((s, i) => {
+      if (seen.has(s.edge)) return;
+      seen.add(s.edge);
+      const e = EDGES.find((x) => x.id === s.edge);
+      const b = el("g", { class: "step-badge" }, gBadges);
+      el("circle", { cx: e.mx, cy: e.my, r: 11, fill: flow.color }, b);
+      const t = el("text", { x: e.mx, y: e.my + 4 }, b);
+      t.textContent = String(i + 1);
+    });
+  }
+  if (!selectedNode) renderFlowSidebar(flow);
+}
+
+function hoverNode(id, on) {
+  if (activeFlow !== "all") return;
+  for (const e of EDGES) {
+    if (e.from === id || e.to === id) {
+      e.pathEl.style.stroke = on ? LAYER_COLOR[nodeById[id].layer] : "";
+      e.pathEl.style.strokeWidth = on ? "2.4" : "";
+    }
+  }
+}
+
+function selectNode(id) {
+  selectedNode = id;
+  for (const g of gNodes.children) g.classList.toggle("selected", g.dataset.id === id);
+  const n = nodeById[id];
+  const layerName = { client: "Browser", api: "API route", lib: "Server lib", local: "Local machine" }[n.layer];
+  const c = LAYER_COLOR[n.layer];
+  sidebar.innerHTML = `
+    <span class="badge" style="color:${c};border-color:${c}">${layerName}</span>
+    ${n.planned ? '<span class="badge" style="color:var(--muted);border-color:var(--border)">planned · V2</span>'
+                : '<span class="badge" style="color:#34d399;border-color:#34d399">built · V1</span>'}
+    <h2>${n.label}</h2>
+    <div class="path">${n.path}</div>
+    <p>${n.desc}</p>
+    <p class="hint">Click the background to go back to the flow description.</p>`;
+}
+
+function renderFlowSidebar(flow) {
+  if (flow.id === "all") {
+    sidebar.innerHTML = `
+      <h2>How to read this</h2>
+      <p>Left to right: the browser talks only to Next.js API routes; the routes talk to the daemon
+      through <code>lib/ollama.ts</code>; everything stays on your machine.</p>
+      <p class="hint">Pick a flow above to animate one request path step by step, click any box for
+      what it does and where it lives, and drag / scroll to pan and zoom.</p>
+      <p class="hint">Dashed boxes are the V2 vault-RAG surface from the spec — not in the codebase yet.</p>`;
+    return;
+  }
+  const steps = flow.steps.map((s) => `<li>${s.text}</li>`).join("");
+  sidebar.innerHTML = `
+    <h2 style="color:${flow.color}">${flow.label}${flow.planned ? " <span class='badge' style='color:var(--muted);border-color:var(--border);vertical-align:2px'>planned · V2</span>" : ""}</h2>
+    <ol class="steps">${steps}</ol>`;
+}
+
+function drawFlowButtons() {
+  for (const f of FLOWS) {
+    const b = document.createElement("button");
+    b.dataset.flow = f.id;
+    b.innerHTML = `<span class="dot" style="color:${f.color}"></span>${f.label}${f.planned ? '<span class="tag">V2</span>' : ""}`;
+    b.addEventListener("click", () => { selectedNode = null; for (const g of gNodes.children) g.classList.remove("selected"); applyFlow(f.id); });
+    flowButtons.appendChild(b);
+  }
+}
+
+/* -------------------------------------------------------------- pan / zoom --- */
+
+const view = { x: 0, y: 0, w: WORLD.w, h: WORLD.h };
+
+function setViewBox() {
+  svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+}
+
+function zoomAt(factor, cx, cy) {
+  const nw = Math.min(Math.max(view.w * factor, 320), WORLD.w * 2.5);
+  const scale = nw / view.w;
+  view.x = cx - (cx - view.x) * scale;
+  view.y = cy - (cy - view.y) * scale;
+  view.h = view.h * scale;
+  view.w = nw;
+  setViewBox();
+}
+
+function clientToWorld(ev) {
+  const r = svg.getBoundingClientRect();
+  return {
+    x: view.x + ((ev.clientX - r.left) / r.width) * view.w,
+    y: view.y + ((ev.clientY - r.top) / r.height) * view.h,
+  };
+}
+
+const wrap = document.getElementById("canvasWrap");
+let pan = null;
+wrap.addEventListener("pointerdown", (ev) => {
+  if (ev.target.closest(".node")) return;
+  pan = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y };
+  wrap.classList.add("panning");
+  wrap.setPointerCapture(ev.pointerId);
+});
+wrap.addEventListener("pointermove", (ev) => {
+  if (!pan) return;
+  const r = svg.getBoundingClientRect();
+  view.x = pan.vx - ((ev.clientX - pan.x) / r.width) * view.w;
+  view.y = pan.vy - ((ev.clientY - pan.y) / r.height) * view.h;
+  setViewBox();
+});
+wrap.addEventListener("pointerup", () => { pan = null; wrap.classList.remove("panning"); });
+wrap.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  const p = clientToWorld(ev);
+  zoomAt(ev.deltaY > 0 ? 1.12 : 0.89, p.x, p.y);
+}, { passive: false });
+
+svg.addEventListener("click", (ev) => {
+  if (ev.target.closest(".node")) return;
+  selectedNode = null;
+  for (const g of gNodes.children) g.classList.remove("selected");
+  renderFlowSidebar(flowById[activeFlow]);
+});
+
+document.getElementById("zoomIn").addEventListener("click", () => zoomAt(0.8, view.x + view.w / 2, view.y + view.h / 2));
+document.getElementById("zoomOut").addEventListener("click", () => zoomAt(1.25, view.x + view.w / 2, view.y + view.h / 2));
+document.getElementById("zoomReset").addEventListener("click", () => { view.x = 0; view.y = 0; view.w = WORLD.w; view.h = WORLD.h; setViewBox(); });
+
+/* --------------------------------------------------------------------- go --- */
+
+drawColumns();
+drawEdges();
+drawNodes();
+drawFlowButtons();
+setViewBox();
+// deep link: index.html#chat / #pull / #monitor / #index / #ragchat
+const initial = location.hash.slice(1);
+applyFlow(flowById[initial] ? initial : "all");
+</script>
+</body>
+</html>

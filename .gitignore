@@ -20,3 +20,6 @@ yarn-error.log*
 
 *.tsbuildinfo
 .vercel
+
+# Claude Code worktrees (session isolation dirs, never commit)
+.claude/worktrees/
