@@ -101,26 +101,26 @@ behind a `VectorStore` interface, is the right call until the corpus grows ~100�
 
 ### 2.1 Foundations
 
-- [ ] `lib/errors.ts` — `KumaError { status }`; `OllamaError` extends it; add `VaultError`, `RagError`
-- [ ] `lib/ollama.ts` — `embed(model, input[])` against **`/api/embed`** (never the deprecated
+- [x] `lib/errors.ts` — `KumaError { status }`; `OllamaError` extends it; add `VaultError`, `RagError`
+- [x] `lib/ollama.ts` — `embed(model, input[])` against **`/api/embed`** (never the deprecated
       `/api/embeddings`), batched, `signal`-aware, 120s timeout, validates the array-of-arrays shape
-- [ ] `lib/ollama.ts` — `embeddingDimensions(model)` for the index header
+- [x] `lib/ollama.ts` — `embeddingDimensions(model)` for the index header
 - [ ] `lib/stats.ts` — extract `buildChatStats` out of `useChat.ts` so it can run server-side
-- [ ] `app/api/_shared.ts` — `errorResponse` (narrows on `KumaError`), `readJsonBody`, and
+- [x] `app/api/_shared.ts` — `errorResponse` (narrows on `KumaError`), `readJsonBody`, and
       `ndjsonResponse(AsyncIterable)` which serialises objects per line
-- [ ] `app/api/ollama/_shared.ts` re-exports `errorResponse`; the seven existing routes are untouched
+- [x] `app/api/ollama/_shared.ts` re-exports `errorResponse`; the seven existing routes are untouched
 
 ### 2.2 Vault reader
 
-- [ ] `lib/rag/config.ts` — `getVaultConfig()` (never throws, never does I/O at import time),
+- [x] `lib/rag/config.ts` — `getVaultConfig()` (never throws, never does I/O at import time),
       `getRagTuning()`, `getDataDir()`, `safeVaultPath()`
-- [ ] Vault root resolved from `KUMA_VAULT_PATH` only: absolute, `realpath`'d, must be a directory
-- [ ] `safeVaultPath` traversal guard: canonical prefix check, reject NUL bytes
-- [ ] `lib/rag/vault.ts` — `listVaultFiles()`, iterative walk (not recursion), forward-slash `relPath`
-- [ ] Skip rules: any dot-prefixed entry, `node_modules`/`.next`, symlinks, non-`.md`/`.markdown`
-- [ ] Guards: `KUMA_VAULT_MAX_FILE_BYTES` per file, `KUMA_VAULT_MAX_FILES` total
-- [ ] `readVaultFile()` — strip BOM, normalise CRLF→LF, `sha256` the normalised text
-- [ ] `obsidianUri()` — `encodeURIComponent` on both vault name and path (filenames have spaces)
+- [x] Vault root resolved from `KUMA_VAULT_PATH` only: absolute, `realpath`'d, must be a directory
+- [x] `safeVaultPath` traversal guard: canonical prefix check, reject NUL bytes
+- [x] `lib/rag/vault.ts` — `listVaultFiles()`, iterative walk (not recursion), forward-slash `relPath`
+- [x] Skip rules: any dot-prefixed entry, `node_modules`/`.next`, symlinks, non-`.md`/`.markdown`
+- [x] Guards: `KUMA_VAULT_MAX_FILE_BYTES` per file, `KUMA_VAULT_MAX_FILES` total
+- [x] `readVaultFile()` — strip BOM, normalise CRLF→LF, `sha256` the normalised text
+- [x] `obsidianUri()` — `encodeURIComponent` on both vault name and path (filenames have spaces)
 
 ### 2.3 Chunker
 
@@ -163,7 +163,7 @@ behind a `VectorStore` interface, is the right call until the corpus grows ~100�
 - [ ] **Flush every 20 files and in a `finally`** so an abort or a dead daemon leaves a resumable index
 - [ ] Module-level `indexing` flag; a concurrent run is rejected before the stream opens
 - [ ] `POST /api/vault/index` — NDJSON `IndexEvent` stream; 409 if running, 400 if unconfigured
-- [ ] `GET /api/vault/status` — **always 200**; `embedModelInstalled` matches `name` *and* `name:latest`
+- [x] `GET /api/vault/status` — **always 200**; `embedModelInstalled` matches `name` *and* `name:latest`
 - [ ] Progress `done`/`total` counts *changed* files, so an incremental run shows 1/3, not 3/116
 
 ### 2.6 Retrieval, prompt, and the chat route
@@ -197,9 +197,9 @@ behind a `VectorStore` interface, is the right call until the corpus grows ~100�
 ### 2.8 Degraded paths
 
 - [ ] Ollama down — existing offline state; Vault tab still shows cached stats
-- [ ] `KUMA_VAULT_PATH` unset — toggle disabled, copy-pasteable `.env.local` snippet shown
-- [ ] Path missing / not a directory / EACCES — the real errno and path surfaced verbatim
-- [ ] Vault has no markdown — "No markdown found under `<path>`"
+- [x] `KUMA_VAULT_PATH` unset — toggle disabled, copy-pasteable `.env.local` snippet shown
+- [x] Path missing / not a directory / EACCES — the real errno and path surfaced verbatim
+- [x] Vault has no markdown — "No markdown found under `<path>`"
 - [ ] Embed model not installed — button opens the existing `PullModelDialog`
 - [ ] Index empty — answers normally with `ragNote`; **never pretends it used the vault**
 - [ ] Index stale — "N notes changed since last index"; old index still serves
@@ -219,7 +219,7 @@ behind a `VectorStore` interface, is the right call until the corpus grows ~100�
 - [ ] `KUMA_VAULT_HOST_PATH` (host) is a separate variable from `KUMA_VAULT_PATH` (always `/vault`)
 - [ ] `KUMA_VAULT_NAME` set, or `obsidian://` links silently target a vault named "vault"
 - [ ] The `./vault` default must not hard-fail `docker compose up` for non-RAG users
-- [ ] Add `vault` to `.dockerignore`
+- [x] Add `vault` to `.dockerignore`
 - [ ] `docker build` succeeds with **no** vault present (proves CI stays green)
 
 ### 2.10 Your verification pass

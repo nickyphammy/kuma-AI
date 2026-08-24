@@ -4,14 +4,9 @@ import { OllamaError } from "@/lib/ollama";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Turn any thrown value into a uniform `{ error }` JSON response. */
-export function errorResponse(err: unknown): NextResponse {
-  if (err instanceof OllamaError) {
-    return NextResponse.json({ error: err.message }, { status: err.status });
-  }
-  const message = err instanceof Error ? err.message : "Unexpected server error.";
-  return NextResponse.json({ error: message }, { status: 500 });
-}
+// Lives in `app/api/_shared.ts` now that there is a second API domain. Re-exported
+// so the seven existing route imports keep working unchanged.
+export { errorResponse } from "../_shared";
 
 /** Read and validate a JSON body that must contain a non-empty `model` string. */
 export async function readModelBody(

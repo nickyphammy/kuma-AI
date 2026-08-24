@@ -65,6 +65,48 @@ export type DaemonStatus =
   | { state: "online"; version: string }
   | { state: "offline"; error: string };
 
+/**
+ * Why the vault cannot currently be searched. `null` means it can.
+ *
+ * Every one of these renders as its own explanation in the UI. A vault that is
+ * not ready must never silently degrade into an ungrounded answer that looks
+ * grounded.
+ */
+export type VaultNotReadyReason =
+  | "not-configured"
+  | "unreadable"
+  | "no-notes"
+  | "embed-model-missing"
+  | "never-indexed"
+  | "index-empty"
+  | "embed-model-changed"
+  | "vault-path-changed";
+
+/** Health of the vault and its index. Served by `GET /api/vault/status`. */
+export type VaultIndexStatus = {
+  configured: boolean;
+  /** Always read-only. Present so the UI can state which vault is attached. */
+  vaultPath: string | null;
+  vaultName: string | null;
+  /** True only when a search would actually work right now. */
+  ready: boolean;
+  reason: VaultNotReadyReason | null;
+  /** Human-readable detail behind `reason`, e.g. a real errno and path. */
+  detail: string | null;
+  embedModel: string;
+  /** `null` when the daemon is unreachable — vault health does not depend on it. */
+  embedModelInstalled: boolean | null;
+  dims: number | null;
+  /** Markdown files found in the vault right now. */
+  files: number;
+  /** Files the walk deliberately skipped, with reasons. */
+  skipped: { relPath: string; reason: string }[];
+  /** Chunks currently in the index. 0 until the first index run. */
+  chunks: number;
+  lastIndexedAt: string | null;
+  indexing: boolean;
+};
+
 export type CatalogEntry = {
   /** Full Ollama reference, e.g. "llama3.2:3b". */
   name: string;
