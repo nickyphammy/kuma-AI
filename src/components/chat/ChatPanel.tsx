@@ -3,7 +3,7 @@
 import { BookOpen, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModelSelect } from "@/components/models/ModelSelect";
-import type { InstalledModel, UiMessage } from "@/lib/types";
+import type { InstalledModel, UiMessage, VaultIndexStatus } from "@/lib/types";
 import { MessageList } from "./MessageList";
 import { ChatInput } from "./ChatInput";
 
@@ -23,6 +23,9 @@ type Props = {
   onToggleRag: (enabled: boolean) => void;
   /** Whether vault search can run, and why not when it cannot. */
   ragAvailability: { available: boolean; reason?: string };
+  /** Current phase of a streaming turn, e.g. "embedding-query". */
+  stage: string | null;
+  vaultStatus: VaultIndexStatus | null;
 };
 
 export function ChatPanel({
@@ -40,6 +43,8 @@ export function ChatPanel({
   ragEnabled,
   onToggleRag,
   ragAvailability,
+  stage,
+  vaultStatus,
 }: Props) {
   const canChat = daemonOnline && selectedModel !== null;
 
@@ -97,7 +102,14 @@ export function ChatPanel({
           </Button>
         </div>
       ) : (
-        <MessageList messages={messages} streaming={streaming} modelName={selectedModel} />
+        <MessageList
+          messages={messages}
+          streaming={streaming}
+          modelName={selectedModel}
+          stage={stage}
+          vaultStatus={vaultStatus}
+          ragEnabled={ragEnabled}
+        />
       )}
 
       <ChatInput

@@ -243,6 +243,20 @@ behind a `VectorStore` interface, is the right call until the corpus grows ~100�
 - [x] Changed `KUMA_EMBED_MODEL` → rebuild prompt, not mixed vectors
 - [x] `docker compose up --build` with the vault mounted; `down && up` reloads the index
 
+### 2.11 Defaults and discoverability
+
+- [x] Vault search defaults on when `status.ready`; derived from readiness + a session opt-out
+- [x] The auto-disable effect is removed as unreachable (derived state cannot desync)
+- [x] Turning it off sticks for the session; a reload returns to the default
+- [x] Retrieval stage shown while waiting — "searching your notes…" then "thinking…"
+- [x] Stage set client-side on send, not from the server's `status` line: browsers hold back tiny
+      stream chunks, so that line arrives only once `sources` flushes it through, too late to use
+- [x] `no-match` no longer emits a `ragNote`; genuine faults still do
+- [x] Empty state shows real indexed note titles and an "N notes indexed" line
+- [x] `sampleTitles()` on `VectorStore`, surfaced through `GET /api/vault/status`
+
+---
+
 ---
 
 ## Phase 3 — V3: Markdown rendering

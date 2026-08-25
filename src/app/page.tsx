@@ -18,11 +18,19 @@ export default function Home() {
   const { models, refresh: refreshModels } = useModels();
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [pullOpen, setPullOpen] = useState(false);
-  const [ragEnabled, setRagEnabled] = useState(false);
+  // Tracks an explicit "no thanks", not the feature state. Connecting a vault is
+  // itself the opt-in, so readiness drives the default and this only overrides it.
+  const [ragOptOut, setRagOptOut] = useState(false);
 
   const online = status.state === "online";
   const vault = useVaultIndex(online);
-  const { messages, streaming, lastSources, send, stop, reset } = useChat(selectedModel, {
+
+  // Derived rather than stored: an unready vault can never be enabled, so there
+  // is no state to fall out of sync and no effect needed to correct it.
+  const vaultReady = vault.status?.ready === true;
+  const ragEnabled = vaultReady && !ragOptOut;
+
+  const { messages, streaming, stage, lastSources, send, stop, reset } = useChat(selectedModel, {
     rag: ragEnabled,
   });
 
@@ -53,12 +61,6 @@ export default function Home() {
     }
     return { available: true };
   }, [vault.status]);
-
-  // Never leave the toggle on when it would silently do nothing — for example
-  // after the embedding model is deleted or the index is invalidated.
-  useEffect(() => {
-    if (ragEnabled && !ragAvailability.available) setRagEnabled(false);
-  }, [ragEnabled, ragAvailability.available]);
 
   const handlePulled = useCallback(() => {
     void refreshModels();
@@ -113,8 +115,10 @@ export default function Home() {
             onReset={reset}
             daemonOnline={online}
             ragEnabled={ragEnabled}
-            onToggleRag={setRagEnabled}
+            onToggleRag={(next) => setRagOptOut(!next)}
             ragAvailability={ragAvailability}
+            stage={stage}
+            vaultStatus={vault.status}
           />
           <RightRail
             vaultSignal={lastSources.length}

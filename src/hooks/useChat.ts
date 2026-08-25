@@ -136,7 +136,13 @@ export function useChat(model: string | null, options: { rag?: boolean } = {}) {
 
       setMessages((prev) => [...prev, userMessage, assistantMessage]);
       setStreaming(true);
-      setStage(null);
+      // Set locally rather than waiting for the server's own "status" line.
+      // Browsers hold back tiny stream chunks until more data follows, so that
+      // line does not arrive until the much larger `sources` line flushes it
+      // through — by which point retrieval has already finished and the label
+      // would be stale. On a RAG turn retrieval is always the first phase, so
+      // the client can say so without being told.
+      setStage(rag ? "embedding-query" : null);
 
       const controller = new AbortController();
       abortRef.current = controller;

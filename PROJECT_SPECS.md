@@ -497,6 +497,16 @@ Two surfaces, both fed by the same `sources` line:
 
 `[n]` numbering is 1-based and identical across the prompt, the sidebar, and the collapsible list.
 
+**Retrieval is on by default whenever the vault is ready.** Connecting a vault is itself the opt-in;
+requiring a click every session is friction with no benefit. The enabled state is *derived* from
+readiness plus a session-scoped opt-out, so an unusable vault can never appear enabled and no effect
+is needed to correct it.
+
+Consequently the "nothing matched" case is **silent**. With retrieval always on it would fire on
+every ordinary question, and a message that appears on nearly every turn stops being read — while
+the empty sources list already carries the same information. Genuine faults (vault not indexed,
+retrieval failed, vault unreachable) still announce themselves.
+
 ### 5.5 Degraded behaviour
 
 Every one of these is an explicit state with its own message, never a silent fallback:

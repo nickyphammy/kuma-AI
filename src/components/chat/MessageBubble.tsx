@@ -10,9 +10,24 @@ type Props = {
   message: UiMessage;
   /** True for the last assistant message while tokens are still arriving. */
   streaming?: boolean;
+  /** Current phase of the turn, so the wait says what is actually happening. */
+  stage?: string | null;
 };
 
-export function MessageBubble({ message, streaming }: Props) {
+/**
+ * What the placeholder says before the first token arrives.
+ *
+ * Retrieval runs before generation and a cold embedding model takes seconds to
+ * load, so a bare "thinking…" misreports the wait on the first vault question of
+ * a session.
+ */
+const STAGE_LABEL: Record<string, string> = {
+  "embedding-query": "searching your notes…",
+  searching: "searching your notes…",
+  generating: "thinking…",
+};
+
+export function MessageBubble({ message, streaming, stage }: Props) {
   const isUser = message.role === "user";
   const empty = message.content.length === 0;
 
@@ -35,7 +50,9 @@ export function MessageBubble({ message, streaming }: Props) {
         >
           <span className="whitespace-pre-wrap break-words">
             {empty && streaming ? (
-              <span className="text-[var(--color-fg-subtle)]">thinking…</span>
+              <span className="text-[var(--color-fg-subtle)]">
+                {(stage && STAGE_LABEL[stage]) ?? "thinking…"}
+              </span>
             ) : (
               message.content
             )}

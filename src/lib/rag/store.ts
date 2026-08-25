@@ -82,6 +82,8 @@ export interface VectorStore {
   deleteByPath(relPath: string): void;
   /** Record a new mtime/size for an unchanged file, without re-embedding it. */
   touchFile(relPath: string, mtimeMs: number, size: number): void;
+  /** A few distinct note titles, for showing what is actually in the vault. */
+  sampleTitles(count: number): string[];
   search(query: Float32Array, k: number, options?: SearchOptions): SearchHit[];
   clear(): void;
   /** Record which model and vault this index describes. */
@@ -180,6 +182,29 @@ class MemoryVectorStore implements VectorStore {
     }
     this.files.delete(relPath);
     this.touch();
+  }
+
+  /**
+   * Distinct note titles, evenly spaced through the index.
+   *
+   * Spaced rather than random so the suggestions are stable across reloads —
+   * starter prompts that reshuffle on every refresh read as noise — and so they
+   * span the vault instead of clustering at whichever notes sorted first.
+   */
+  sampleTitles(count: number): string[] {
+    if (count <= 0) return [];
+
+    const titles: string[] = [];
+    const seen = new Set<string>();
+    for (const record of this.records.values()) {
+      if (seen.has(record.title)) continue;
+      seen.add(record.title);
+      titles.push(record.title);
+    }
+    if (titles.length <= count) return titles;
+
+    const step = titles.length / count;
+    return Array.from({ length: count }, (_, i) => titles[Math.floor(i * step)]);
   }
 
   search(query: Float32Array, k: number, options: SearchOptions = {}): SearchHit[] {

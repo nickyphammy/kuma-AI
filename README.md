@@ -95,7 +95,9 @@ Restart the dev server — the path is read at boot.
 **3. Index it.** Open the **Vault** tab in the right rail and hit **Re-index**. Progress streams per
 file. A vault of ~120 notes takes roughly 10-25 seconds on CPU the first time.
 
-**4. Flip the RAG toggle** in the chat header and ask a question about your notes.
+**4. Ask a question about your notes.** Vault search turns on by itself once the index exists —
+connecting a vault is the opt-in. The **Vault** button in the chat header turns it off for the
+session if you want a plain answer.
 
 What to expect:
 
@@ -103,8 +105,9 @@ What to expect:
   score, and a snippet. Clicking one opens that note in Obsidian.
 - **The Vault tab** shows exactly which chunks were retrieved for the current turn, so you can see
   what the model was actually working from.
-- **Honest grounding.** If your vault wasn't indexed, or nothing matched, the answer says so instead
-  of quietly pretending it used your notes.
+- **Honest grounding.** The sources list is the signal that your notes were used; no list means they
+  weren't. If something is actually wrong — vault not indexed, retrieval failed — the answer says so
+  explicitly rather than quietly pretending.
 - **Re-indexing is manual and incremental.** Only notes whose content actually changed get
   re-embedded — touching a file or checking out a branch costs nothing.
 - **Your notes never leave the machine.** The vault is opened read-only, the index lives in

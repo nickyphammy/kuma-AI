@@ -27,13 +27,21 @@ export const maxDuration = 3600;
 
 const VALID_ROLES = new Set<ChatRole>(["system", "user", "assistant"]);
 
-/** Human-readable explanation for each way retrieval can come back empty. */
+/**
+ * Notes shown when a turn answered without the vault.
+ *
+ * Only faults appear here. `no-match` is deliberately absent: with vault search
+ * on by default it would fire on every ordinary question, and the empty sources
+ * list already conveys that the vault was not used. A message that appears on
+ * almost every turn stops being read.
+ *
+ * The honesty rule still holds — an ungrounded answer never claims grounding,
+ * and anything actually broken still announces itself.
+ */
 const REASON_NOTE: Record<string, string> = {
   "not-configured": "No vault is configured — answered without it.",
   "index-empty": "Your vault isn't indexed yet — answered without it.",
-  "no-match": "No notes matched — answered from general knowledge.",
   "embed-failed": "Couldn't search your vault just now — answered without it.",
-  "empty-query": "Answered without searching your vault.",
 };
 
 export async function POST(request: Request) {

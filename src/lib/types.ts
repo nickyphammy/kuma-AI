@@ -107,6 +107,8 @@ export type VaultIndexStatus = {
   skipped: { relPath: string; reason: string }[];
   /** Chunks currently in the index. 0 until the first index run. */
   chunks: number;
+  /** A few real note titles, so the UI can show what is actually indexed. */
+  sampleTitles: string[];
   lastIndexedAt: string | null;
   /** Notes whose mtime/size moved since the last index run. */
   staleFiles: number;
