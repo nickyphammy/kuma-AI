@@ -123,7 +123,8 @@ Copy `.env.example` to `.env.local` if Ollama isn't at the default address.
 | `KUMA_EMBED_MODEL` | `nomic-embed-text` | Changing it invalidates the index |
 | `KUMA_DATA_DIR` | `./data` | Where the index is written |
 | `KUMA_RAG_TOP_K` | `6` | Chunks admitted to the prompt |
-| `KUMA_RAG_MIN_SCORE` | `0.35` | Cosine floor for a match |
+| `KUMA_RAG_MIN_SCORE` | `0.62` | Relevance floor for the *best* hit — below it, nothing matched |
+| `KUMA_RAG_SCORE_DROP` | `0.15` | How far below the best hit a supporting note may score |
 | `KUMA_RAG_CONTEXT_CHARS` | `6000` | Context budget, ≈1500 tokens |
 | `KUMA_RAG_NUM_CTX` | `8192` | Context window on RAG turns — don't leave this to Ollama's 4096 default |
 | `KUMA_EMBED_BATCH` | `32` | Chunks per embedding request |

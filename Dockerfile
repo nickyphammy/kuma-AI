@@ -25,6 +25,11 @@ ENV OLLAMA_HOST=http://127.0.0.1:11434
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
+# The index lives here. Created and chowned before USER so that a fresh named
+# volume inherits this ownership and stays writable as uid 1001.
+RUN mkdir -p /data && chown -R nextjs:nodejs /data
+ENV KUMA_DATA_DIR=/data
+
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static

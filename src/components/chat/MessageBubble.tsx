@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertCircle, Bot, User } from "lucide-react";
+import { AlertCircle, BookOpen, Bot, User } from "lucide-react";
 import type { UiMessage } from "@/lib/types";
 import { formatDuration, formatTokensPerSecond } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { MessageSources } from "./MessageSources";
 
 type Props = {
   message: UiMessage;
@@ -47,6 +48,21 @@ export function MessageBubble({ message, streaming }: Props) {
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {message.error}
           </p>
+        )}
+
+        {/* Says plainly when a vault turn answered without the vault. Silence
+            here would let an ungrounded answer read as a grounded one. */}
+        {message.ragNote && (
+          <p className="mt-1.5 flex items-start gap-1.5 px-1 text-[11px] text-[var(--color-fg-subtle)]">
+            <BookOpen className="mt-0.5 h-3 w-3 shrink-0" />
+            {message.ragNote}
+          </p>
+        )}
+
+        {message.sources && message.sources.length > 0 && (
+          <div className="px-1">
+            <MessageSources sources={message.sources} />
+          </div>
         )}
 
         {message.stats && (

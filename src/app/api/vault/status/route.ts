@@ -11,6 +11,8 @@ import { NextResponse } from "next/server";
 import { errorResponse } from "../../_shared";
 import { getRagTuning, getVaultConfig } from "@/lib/rag/config";
 import { listVaultFiles } from "@/lib/rag/vault";
+import { getStore } from "@/lib/rag/store";
+import { isIndexing } from "@/lib/rag/indexer";
 import { listInstalled } from "@/lib/ollama";
 import type { VaultIndexStatus, VaultNotReadyReason } from "@/lib/types";
 
@@ -55,17 +57,50 @@ export async function GET() {
       );
     }
 
-    const { reason, detail } = notReadyReason(files, embedModelInstalled, tuning.embedModel);
+    const store = await getStore();
+    const stats = store.stats();
+
+    // Staleness is a per-file mtime/size comparison — no reads, no embeddings.
+    let staleFiles = 0;
+    let removedFiles = 0;
+    if (stats.chunks > 0) {
+      const scan = await listVaultFiles(config.root, tuning);
+      const present = new Set<string>();
+      for (const file of scan.files) {
+        present.add(file.relPath);
+        const entry = store.getFile(file.relPath);
+        if (!entry || entry.mtimeMs !== file.mtimeMs || entry.size !== file.size) staleFiles++;
+      }
+      removedFiles = store.allFiles().filter((f) => !present.has(f.relPath)).length;
+    }
+
+    const { ready, reason, detail } = assess({
+      files,
+      chunks: stats.chunks,
+      embedModelInstalled,
+      embedModel: tuning.embedModel,
+      indexedModel: stats.embedModel,
+      indexedRoot: stats.vaultRoot,
+      vaultRoot: config.root,
+      staleFiles,
+    });
 
     return NextResponse.json(
       base(tuning.embedModel, embedModelInstalled, {
         configured: true,
         vaultPath: config.root,
         vaultName: config.vaultName,
-        files,
-        skipped,
+        ready,
         reason,
         detail,
+        dims: stats.dims,
+        files,
+        skipped,
+        chunks: stats.chunks,
+        lastIndexedAt: stats.updatedAt,
+        staleFiles,
+        removedFiles,
+        indexing: isIndexing(),
       }),
     );
   } catch (err) {
@@ -91,27 +126,53 @@ async function checkEmbedModel(embedModel: string): Promise<boolean | null> {
 }
 
 /**
- * Nothing is indexed yet in this slice, so readiness stops at "could we index?".
- * The index-backed reasons (`index-empty`, `embed-model-changed`) join once the
- * store lands.
+ * Decide whether a search would actually work right now, and if not, why.
+ *
+ * `ready` gates the RAG toggle. A stale index is still ready — retrieval works
+ * against what was indexed last — but the UI says how many notes have moved on.
  */
-function notReadyReason(
-  files: number,
-  embedModelInstalled: boolean | null,
-  embedModel: string,
-): { reason: VaultNotReadyReason | null; detail: string | null } {
-  if (files === 0) {
-    return { reason: "no-notes", detail: "No markdown files found in this vault." };
+function assess(input: {
+  files: number;
+  chunks: number;
+  embedModelInstalled: boolean | null;
+  embedModel: string;
+  indexedModel: string | null;
+  indexedRoot: string | null;
+  vaultRoot: string;
+  staleFiles: number;
+}): { ready: boolean; reason: VaultNotReadyReason | null; detail: string | null } {
+  const no = (reason: VaultNotReadyReason, detail: string) => ({ ready: false, reason, detail });
+
+  if (input.files === 0) {
+    return no("no-notes", "No markdown files found in this vault.");
   }
-  if (embedModelInstalled === false) {
-    return {
-      reason: "embed-model-missing",
-      detail: `Pull ${embedModel} to enable vault search.`,
-    };
+
+  // Checked before readiness: vectors from a different model or vault describe a
+  // different space, so the index must be rebuilt rather than queried.
+  if (input.chunks > 0 && input.indexedModel && input.indexedModel !== input.embedModel) {
+    return no(
+      "embed-model-changed",
+      `Index was built with ${input.indexedModel}, now set to ${input.embedModel}. Re-index to rebuild.`,
+    );
   }
+  if (input.chunks > 0 && input.indexedRoot && input.indexedRoot !== input.vaultRoot) {
+    return no("vault-path-changed", "The vault path changed since indexing. Re-index to rebuild.");
+  }
+
+  if (input.embedModelInstalled === false) {
+    return no("embed-model-missing", `Pull ${input.embedModel} to enable vault search.`);
+  }
+  if (input.chunks === 0) {
+    return no("never-indexed", "The vault has not been indexed yet.");
+  }
+
   return {
-    reason: "never-indexed",
-    detail: "The vault has not been indexed yet.",
+    ready: true,
+    reason: null,
+    detail:
+      input.staleFiles > 0
+        ? `${input.staleFiles} note${input.staleFiles === 1 ? "" : "s"} changed since the last index.`
+        : null,
   };
 }
 
@@ -124,9 +185,6 @@ function base(
     configured: false,
     vaultPath: null,
     vaultName: null,
-    // Indexing does not exist yet, so nothing can be ready. This flips once the
-    // vector store lands; until then the UI shows "not indexed", never a false
-    // claim that answers are grounded.
     ready: false,
     reason: null,
     detail: null,
@@ -137,6 +195,8 @@ function base(
     skipped: [],
     chunks: 0,
     lastIndexedAt: null,
+    staleFiles: 0,
+    removedFiles: 0,
     indexing: false,
     ...overrides,
   };

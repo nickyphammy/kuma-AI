@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useDaemonStatus } from "@/hooks/useDaemonStatus";
 import { useModels } from "@/hooks/useModels";
 import { useChat } from "@/hooks/useChat";
+import { useVaultIndex } from "@/hooks/useVaultIndex";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { ResourcePanel } from "@/components/resources/ResourcePanel";
+import { RightRail } from "@/components/RightRail";
+import { VaultPanel } from "@/components/vault/VaultPanel";
 import { PullModelDialog } from "@/components/models/PullModelDialog";
 import { OfflineState } from "@/components/OfflineState";
 
@@ -15,9 +18,13 @@ export default function Home() {
   const { models, refresh: refreshModels } = useModels();
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [pullOpen, setPullOpen] = useState(false);
+  const [ragEnabled, setRagEnabled] = useState(false);
 
   const online = status.state === "online";
-  const { messages, streaming, send, stop, reset } = useChat(selectedModel);
+  const vault = useVaultIndex(online);
+  const { messages, streaming, lastSources, send, stop, reset } = useChat(selectedModel, {
+    rag: ragEnabled,
+  });
 
   // Auto-select the first installed model, and drop a selection that disappeared.
   useEffect(() => {
@@ -35,9 +42,29 @@ export default function Home() {
     if (online) void refreshModels();
   }, [online, refreshModels]);
 
+  /** Why the vault toggle is disabled, phrased for a tooltip. */
+  const ragAvailability = useMemo(() => {
+    if (!vault.status) return { available: false, reason: "Checking your vault…" };
+    if (!vault.status.ready) {
+      return {
+        available: false,
+        reason: vault.status.detail ?? "Vault search is not available yet.",
+      };
+    }
+    return { available: true };
+  }, [vault.status]);
+
+  // Never leave the toggle on when it would silently do nothing — for example
+  // after the embedding model is deleted or the index is invalidated.
+  useEffect(() => {
+    if (ragEnabled && !ragAvailability.available) setRagEnabled(false);
+  }, [ragEnabled, ragAvailability.available]);
+
   const handlePulled = useCallback(() => {
     void refreshModels();
-  }, [refreshModels]);
+    // The pulled model may be the embedding model the vault was waiting on.
+    void vault.refresh();
+  }, [refreshModels, vault]);
 
   return (
     <main className="flex h-full flex-col">
@@ -85,11 +112,31 @@ export default function Home() {
             onStop={stop}
             onReset={reset}
             daemonOnline={online}
+            ragEnabled={ragEnabled}
+            onToggleRag={setRagEnabled}
+            ragAvailability={ragAvailability}
           />
-          <ResourcePanel
-            installed={models}
-            onModelsChanged={() => void refreshModels()}
-            enabled={online}
+          <RightRail
+            vaultSignal={lastSources.length}
+            resources={
+              <ResourcePanel
+                installed={models}
+                onModelsChanged={() => void refreshModels()}
+                enabled={online}
+              />
+            }
+            vault={
+              <VaultPanel
+                status={vault.status}
+                indexing={vault.indexing}
+                progress={vault.progress}
+                error={vault.error}
+                onReindex={(force) => void vault.reindex(force)}
+                onCancel={vault.cancel}
+                onPullEmbedModel={() => setPullOpen(true)}
+                sources={lastSources}
+              />
+            }
           />
         </div>
       )}

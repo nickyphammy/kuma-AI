@@ -14,6 +14,26 @@ services:
     environment:
       OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
       OLLAMA_TIMEOUT_MS: ${OLLAMA_TIMEOUT_MS:-600000}
+      # Inside the container the vault is always /vault; the host side is
+      # KUMA_VAULT_HOST_PATH below. One variable per meaning, deliberately.
+      KUMA_VAULT_PATH: /vault
+      # Required here: basename("/vault") is "vault", so without this every
+      # obsidian:// citation would point at a vault that does not exist.
+      KUMA_VAULT_NAME: ${KUMA_VAULT_NAME:-}
+      KUMA_EMBED_MODEL: ${KUMA_EMBED_MODEL:-nomic-embed-text}
+      KUMA_DATA_DIR: /data
+    volumes:
+      # :ro makes read-only a kernel guarantee rather than a convention.
+      # The ./vault default is a placeholder so `docker compose up` still works
+      # for anyone not using vault search.
+      - ${KUMA_VAULT_HOST_PATH:-./vault}:/vault:ro
+      - kuma-data:/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+
+volumes:
+  # Named rather than a bind mount: Docker never chowns a bind source, so a host
+  # ./data directory would need `chown -R 1001:1001` before the container could
+  # write to it.
+  kuma-data:

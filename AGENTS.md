@@ -33,10 +33,13 @@ are stale.
 
 ## Before you touch vault/RAG code
 
-Read the **"Retrieval gotchas (V2)"** section of `CLAUDE.md`. Four of the five failures documented
-there are completely silent — wrong `num_ctx`, missing embedding task prefixes, mixed vector spaces,
-and a frontmatter parser that eats note bodies. None of them throw; they just quietly make the
-feature worse.
+Read the **"Retrieval gotchas (V2)"** section of `CLAUDE.md`. Most of the failures documented there
+are completely silent — wrong `num_ctx`, missing embedding task prefixes, mixed vector spaces, a
+frontmatter parser that eats note bodies, and a relevance floor so low that off-topic questions
+retrieve noise. None of them throw; they just quietly make the feature worse.
+
+The vault is **read-only**. `src/lib/rag/vault.ts` imports only `readdir`, `readFile` and `stat` —
+no write function is in scope. Keep it that way.
 
 ## Definition of done
 

@@ -458,12 +458,14 @@ Derived from the reference vault (116 notes, 192–401 words each, 973 wikilinks
 | `---` is frontmatter **only on line 1** | 0/116 notes have real frontmatter; 106 use `---` as a rule above a `Related:`/`Source:` footer. A naive splitter deletes most note bodies. |
 | Track fence state while scanning | Inside a ``` block, `#` is not a heading and `---` is not a rule. |
 | Strip the trailing `Related:`/`Source:` footer | Near-identical across 106 notes; embedding it drags every vector toward one centroid. Keep its wikilinks as graph metadata. |
-| Split on `^#{1,6} `, target 400–1200 chars | Merge sections under 250 chars forward; overlap ~150 chars only when hard-splitting prose; never split inside a fence. |
+| **A note under ~2800 chars stays whole** | Atomic notes are one idea each, and retrieve far better intact: a question about the concept should surface the whole note, not whichever heading matched. Splitting only pays off once sections are genuinely separable. On the reference vault this yields exactly one chunk per note. |
+| Larger notes split on `^#{1,6} `, target 400–1200 chars | Merge sections under 250 chars forward (across sibling headings, dropping the breadcrumb to the shared ancestor); overlap ~150 chars at a word boundary when hard-splitting prose; never split inside a fence. |
 | Prepend a `Title › H2 › H3` breadcrumb to `embedText` only | A bare bullet list under `## Key points` is meaningless in isolation. Display text never shows the breadcrumb twice. |
 | Flatten `[[Target\|Alias]]` to its display text | Keeps the semantic token, drops the bracket noise. Raw targets are retained as metadata. |
 | Chunk id is `` `${relPath}#${ordinal}` `` | Readable, stable, and makes per-file deletion a prefix operation. |
 
-Expected output: 2–4 chunks per note, ~250–400 chunks for the reference vault.
+Expected output: one chunk per note for a typical atomic-note vault (116 notes → 116 chunks on the
+reference vault, 1070–2276 chars each), rising only for notes past the whole-note ceiling.
 
 ### 5.3 Retrieval parameters
 

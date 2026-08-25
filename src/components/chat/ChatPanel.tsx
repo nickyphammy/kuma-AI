@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModelSelect } from "@/components/models/ModelSelect";
 import type { InstalledModel, UiMessage } from "@/lib/types";
@@ -19,6 +19,10 @@ type Props = {
   onStop: () => void;
   onReset: () => void;
   daemonOnline: boolean;
+  ragEnabled: boolean;
+  onToggleRag: (enabled: boolean) => void;
+  /** Whether vault search can run, and why not when it cannot. */
+  ragAvailability: { available: boolean; reason?: string };
 };
 
 export function ChatPanel({
@@ -33,6 +37,9 @@ export function ChatPanel({
   onStop,
   onReset,
   daemonOnline,
+  ragEnabled,
+  onToggleRag,
+  ragAvailability,
 }: Props) {
   const canChat = daemonOnline && selectedModel !== null;
 
@@ -47,16 +54,35 @@ export function ChatPanel({
           onRefresh={onRefreshModels}
           disabled={!daemonOnline || streaming}
         />
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onReset}
-          disabled={messages.length === 0}
-          title="Clear this conversation"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          New chat
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant={ragEnabled ? "default" : "ghost"}
+            size="sm"
+            onClick={() => onToggleRag(!ragEnabled)}
+            disabled={!ragAvailability.available}
+            aria-pressed={ragEnabled}
+            title={
+              ragAvailability.available
+                ? ragEnabled
+                  ? "Answering from your vault — click to turn off"
+                  : "Answer from your Obsidian vault"
+                : ragAvailability.reason
+            }
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            Vault
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onReset}
+            disabled={messages.length === 0}
+            title="Clear this conversation"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New chat
+          </Button>
+        </div>
       </div>
 
       {models.length === 0 && daemonOnline ? (

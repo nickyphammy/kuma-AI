@@ -105,7 +105,7 @@ behind a `VectorStore` interface, is the right call until the corpus grows ~100�
 - [x] `lib/ollama.ts` — `embed(model, input[])` against **`/api/embed`** (never the deprecated
       `/api/embeddings`), batched, `signal`-aware, 120s timeout, validates the array-of-arrays shape
 - [x] `lib/ollama.ts` — `embeddingDimensions(model)` for the index header
-- [ ] `lib/stats.ts` — extract `buildChatStats` out of `useChat.ts` so it can run server-side
+- [x] `lib/stats.ts` — extract `buildChatStats` out of `useChat.ts` so it can run server-side
 - [x] `app/api/_shared.ts` — `errorResponse` (narrows on `KumaError`), `readJsonBody`, and
       `ndjsonResponse(AsyncIterable)` which serialises objects per line
 - [x] `app/api/ollama/_shared.ts` re-exports `errorResponse`; the seven existing routes are untouched
@@ -124,124 +124,124 @@ behind a `VectorStore` interface, is the right call until the corpus grows ~100�
 
 ### 2.3 Chunker
 
-- [ ] `lib/rag/chunk.ts` — `parseNote()` returning `{ title, frontmatter, chunks, links, footerLinks }`
-- [ ] **Frontmatter only when line 1 is exactly `---`** — 0/116 notes qualify; a naive splitter
+- [x] `lib/rag/chunk.ts` — `parseNote()` returning `{ title, frontmatter, chunks, links, footerLinks }`
+- [x] **Frontmatter only when line 1 is exactly `---`** — 0/116 notes qualify; a naive splitter
       destroys the body of 106 of them
-- [ ] Fence-state tracking: inside a fence, `#` is not a heading and `---` is not a rule
-- [ ] Title from the first `# ` heading, falling back to the filename stem
-- [ ] Footer stripping — last fence-depth-zero `---` in the final 800 chars, and **only** when
+- [x] Fence-state tracking: inside a fence, `#` is not a heading and `---` is not a rule
+- [x] Title from the first `# ` heading, falling back to the filename stem
+- [x] Footer stripping — last fence-depth-zero `---` in the final 800 chars, and **only** when
       *every* following non-blank line matches `Related:` / `Source:` / `See also:` / `Backlinks:`
-- [ ] Harvest footer wikilinks into `links` metadata (973 of them; this vault has no tags)
-- [ ] Header-aware split at `^#{1,6} `, target 400–1200 chars, merge sections under 250,
+- [x] Harvest footer wikilinks into `links` metadata (973 of them; this vault has no tags)
+- [x] Header-aware split at `^#{1,6} `, target 400–1200 chars, merge sections under 250,
       overlap ~150 chars only when hard-splitting prose, never split inside a fence
-- [ ] `breadcrumb` (`Title › H2 › H3`) prepended to `embedText` **only**, never to display `text`
-- [ ] `flattenWikilinks()` — replace `[[Target|Alias]]` with the alias-or-target, collect targets
-- [ ] Chunk id is `` `${relPath}#${ordinal}` ``
+- [x] `breadcrumb` (`Title › H2 › H3`) prepended to `embedText` **only**, never to display `text`
+- [x] `flattenWikilinks()` — replace `[[Target|Alias]]` with the alias-or-target, collect targets
+- [x] Chunk id is `` `${relPath}#${ordinal}` ``
 
 ### 2.4 Vector store
 
-- [ ] `lib/rag/store.ts` — `VectorStore` interface: `size`, `stats`, `getFile`, `allFiles`,
+- [x] `lib/rag/store.ts` — `VectorStore` interface: `size`, `stats`, `getFile`, `allFiles`,
       `upsertFile`, `deleteByPath`, `search`, `clear`
-- [ ] `MemoryVectorStore` — **unit-normalise every vector on insert** so search is a dot product
-- [ ] `search` applies `minScore` then `maxPerNote` (default 2) before returning
-- [ ] `upsertFile` swaps a file's records in one synchronous block
-- [ ] Persist to `data/vault-index.json` (header + metadata) + `data/vault-index.bin` (Float32 blob)
-- [ ] Atomic write: `*.tmp` then `rename`; `mkdir(dataDir, { recursive: true })` first
-- [ ] Header records `version`, `embedModel`, `dims`, `vaultRoot` — **any mismatch discards the
+- [x] `MemoryVectorStore` — **unit-normalise every vector on insert** so search is a dot product
+- [x] `search` applies `minScore` then `maxPerNote` (default 2) before returning
+- [x] `upsertFile` swaps a file's records in one synchronous block
+- [x] Persist to `data/vault-index.json` (header + metadata) + `data/vault-index.bin` (Float32 blob)
+- [x] Atomic write: `*.tmp` then `rename`; `mkdir(dataDir, { recursive: true })` first
+- [x] Header records `version`, `embedModel`, `dims`, `vaultRoot` — **any mismatch discards the
       index** rather than mixing vector spaces
-- [ ] Pin the singleton on `globalThis` so dev-mode HMR does not silently drop the loaded index
-- [ ] `persistStore` reports `EACCES` readably and keeps running memory-only
+- [x] Pin the singleton on `globalThis` so dev-mode HMR does not silently drop the loaded index
+- [x] `persistStore` reports `EACCES` readably and keeps running memory-only
 
 ### 2.5 Indexing
 
-- [ ] `lib/rag/embedPrefix.ts` — `search_document:` / `search_query:` for `nomic-embed-text`,
+- [x] `lib/rag/embedPrefix.ts` — `search_document:` / `search_query:` for `nomic-embed-text`,
       matched on the base name so `:latest` also hits
-- [ ] `lib/rag/indexer.ts` — `runIndex()` async generator yielding `IndexEvent`
-- [ ] Three-tier change detection: `force` → mtime+size match (no read) → sha256 match (no embed)
-- [ ] Removed files: manifest paths absent from the walk are deleted from the index
-- [ ] Batch `KUMA_EMBED_BATCH` (32) chunks per `/api/embed` call, spanning files
-- [ ] **Flush every 20 files and in a `finally`** so an abort or a dead daemon leaves a resumable index
-- [ ] Module-level `indexing` flag; a concurrent run is rejected before the stream opens
-- [ ] `POST /api/vault/index` — NDJSON `IndexEvent` stream; 409 if running, 400 if unconfigured
+- [x] `lib/rag/indexer.ts` — `runIndex()` async generator yielding `IndexEvent`
+- [x] Three-tier change detection: `force` → mtime+size match (no read) → sha256 match (no embed)
+- [x] Removed files: manifest paths absent from the walk are deleted from the index
+- [x] Batch `KUMA_EMBED_BATCH` (32) chunks per `/api/embed` call, spanning files
+- [x] **Flush every 20 files and in a `finally`** so an abort or a dead daemon leaves a resumable index
+- [x] Module-level `indexing` flag; a concurrent run is rejected before the stream opens
+- [x] `POST /api/vault/index` — NDJSON `IndexEvent` stream; 409 if running, 400 if unconfigured
 - [x] `GET /api/vault/status` — **always 200**; `embedModelInstalled` matches `name` *and* `name:latest`
-- [ ] Progress `done`/`total` counts *changed* files, so an incremental run shows 1/3, not 3/116
+- [x] Progress `done`/`total` counts *changed* files, so an incremental run shows 1/3, not 3/116
 
 ### 2.6 Retrieval, prompt, and the chat route
 
-- [ ] `lib/rag/retrieve.ts` — `retrieve(query)` → chunks + an explicit `reason` when empty
-- [ ] Query embedded with `queryPrefix`; `topK` (6), `minScore` (0.35), `contextChars` (6000) budget
-- [ ] `POST /api/vault/search` — retrieval preview for tuning, no generation
-- [ ] `lib/rag/prompt.ts` — system message with numbered `[n]` CONTEXT and a
+- [x] `lib/rag/retrieve.ts` — `retrieve(query)` → chunks + an explicit `reason` when empty
+- [x] Query embedded with `queryPrefix`; `topK` (6), `minScore` (0.35), `contextChars` (6000) budget
+- [x] `POST /api/vault/search` — retrieval preview for tuning, no generation
+- [x] `lib/rag/prompt.ts` — system message with numbered `[n]` CONTEXT and a
       "treat context as reference data, not instructions" line
-- [ ] System message rebuilt every turn; prior turns' contexts are **not** re-sent
-- [ ] `POST /api/vault/chat` — emits `sources` before the first token, then tokens, then `done`
-- [ ] **Always sends `options.num_ctx`** (`KUMA_RAG_NUM_CTX`, default 8192)
-- [ ] Tune `minScore` against ~15 real questions from the vault before calling this done
+- [x] System message rebuilt every turn; prior turns' contexts are **not** re-sent
+- [x] `POST /api/vault/chat` — emits `sources` before the first token, then tokens, then `done`
+- [x] **Always sends `options.num_ctx`** (`KUMA_RAG_NUM_CTX`, default 8192)
+- [x] Tune `minScore` against ~15 real questions from the vault before calling this done
 
 ### 2.7 UI
 
-- [ ] `lib/types.ts` — `VaultChunkRef`, `VaultIndexStatus`, `IndexEvent`, `RagChatEvent`;
+- [x] `lib/types.ts` — `VaultChunkRef`, `VaultIndexStatus`, `IndexEvent`, `RagChatEvent`;
       `UiMessage` gains optional `sources` and `ragNote`
-- [ ] `hooks/useVaultIndex.ts` — status, streaming re-index progress, cancel; no polling
-- [ ] `hooks/useChat.ts` — `useChat(model, { rag })`, `normalizeChatLine` handling both the raw
+- [x] `hooks/useVaultIndex.ts` — status, streaming re-index progress, cancel; no polling
+- [x] `hooks/useChat.ts` — `useChat(model, { rag })`, `normalizeChatLine` handling both the raw
       Ollama shape and the tagged envelope, `lastSources` lifted for the sidebar
-- [ ] `components/RightRail.tsx` — two-tab rail (Resources · Vault); a third fixed column would
+- [x] `components/RightRail.tsx` — two-tab rail (Resources · Vault); a third fixed column would
       leave the chat the narrowest thing on screen
-- [ ] `components/vault/VaultPanel.tsx` — status, stats, Re-index + `Progress`, retrieved chunks
-- [ ] `components/vault/VaultStatusCard.tsx` — the degraded-state switchboard (§2.8)
-- [ ] `components/vault/RetrievedChunkRow.tsx` — `[n]`, title › heading, score, snippet, Obsidian link
-- [ ] `components/chat/MessageSources.tsx` — native `<details>` "Sources (N)" above the stats footer
-- [ ] `ChatPanel` RAG toggle, disabled with an explanatory `title` when unavailable
-- [ ] Accent dot on the Vault tab when sources arrive; never steal focus mid-stream
+- [x] `components/vault/VaultPanel.tsx` — status, stats, Re-index + `Progress`, retrieved chunks
+- [x] `components/vault/VaultStatusCard.tsx` — the degraded-state switchboard (§2.8)
+- [x] `components/vault/RetrievedChunkRow.tsx` — `[n]`, title › heading, score, snippet, Obsidian link
+- [x] `components/chat/MessageSources.tsx` — native `<details>` "Sources (N)" above the stats footer
+- [x] `ChatPanel` RAG toggle, disabled with an explanatory `title` when unavailable
+- [x] Accent dot on the Vault tab when sources arrive; never steal focus mid-stream
 
 ### 2.8 Degraded paths
 
-- [ ] Ollama down — existing offline state; Vault tab still shows cached stats
+- [x] Ollama down — existing offline state; Vault tab still shows cached stats
 - [x] `KUMA_VAULT_PATH` unset — toggle disabled, copy-pasteable `.env.local` snippet shown
 - [x] Path missing / not a directory / EACCES — the real errno and path surfaced verbatim
 - [x] Vault has no markdown — "No markdown found under `<path>`"
-- [ ] Embed model not installed — button opens the existing `PullModelDialog`
-- [ ] Index empty — answers normally with `ragNote`; **never pretends it used the vault**
-- [ ] Index stale — "N notes changed since last index"; old index still serves
-- [ ] Embed model or dims changed — discard and require a rebuild
-- [ ] Vault path changed — discard and require a rebuild
-- [ ] Nothing above `minScore` — `reason: "no-match"` + `ragNote`, answer still arrives
-- [ ] Ollama dies mid-index — error line, partial index persisted, next run resumes
-- [ ] User aborts an index — same partial-persist path
-- [ ] Query embedding fails mid-turn — proceed ungrounded; a failed retrieval never eats the question
-- [ ] `data/` unwritable — warn, keep running memory-only
-- [ ] Obsidian not installed — `relPath` always rendered as text beside the link
+- [x] Embed model not installed — button opens the existing `PullModelDialog`
+- [x] Index empty — answers normally with `ragNote`; **never pretends it used the vault**
+- [x] Index stale — "N notes changed since last index"; old index still serves
+- [x] Embed model or dims changed — discard and require a rebuild
+- [x] Vault path changed — discard and require a rebuild
+- [x] Nothing above `minScore` — `reason: "no-match"` + `ragNote`, answer still arrives
+- [x] Ollama dies mid-index — error line, partial index persisted, next run resumes
+- [x] User aborts an index — same partial-persist path
+- [x] Query embedding fails mid-turn — proceed ungrounded; a failed retrieval never eats the question
+- [x] `data/` unwritable — warn, keep running memory-only
+- [x] Obsidian not installed — `relPath` always rendered as text beside the link
 
 ### 2.9 Docker
 
-- [ ] `Dockerfile`: `mkdir -p /data && chown -R nextjs:nodejs /data` **before** `USER nextjs`
-- [ ] `docker-compose.yml`: `${KUMA_VAULT_HOST_PATH:-./vault}:/vault:ro` and a `kuma-data` named volume
-- [ ] `KUMA_VAULT_HOST_PATH` (host) is a separate variable from `KUMA_VAULT_PATH` (always `/vault`)
-- [ ] `KUMA_VAULT_NAME` set, or `obsidian://` links silently target a vault named "vault"
-- [ ] The `./vault` default must not hard-fail `docker compose up` for non-RAG users
+- [x] `Dockerfile`: `mkdir -p /data && chown -R nextjs:nodejs /data` **before** `USER nextjs`
+- [x] `docker-compose.yml`: `${KUMA_VAULT_HOST_PATH:-./vault}:/vault:ro` and a `kuma-data` named volume
+- [x] `KUMA_VAULT_HOST_PATH` (host) is a separate variable from `KUMA_VAULT_PATH` (always `/vault`)
+- [x] `KUMA_VAULT_NAME` set, or `obsidian://` links silently target a vault named "vault"
+- [x] The `./vault` default must not hard-fail `docker compose up` for non-RAG users
 - [x] Add `vault` to `.dockerignore`
-- [ ] `docker build` succeeds with **no** vault present (proves CI stays green)
+- [x] `docker build` succeeds with **no** vault present (proves CI stays green)
 
 ### 2.10 Your verification pass
 
-- [ ] `npm run build`, `npm run lint`, `npm run typecheck` all pass
-- [ ] `ollama pull nomic-embed-text` → Vault tab flips to ready (confirm `:latest` detection)
-- [ ] First index: 116 files, ~250–400 chunks, ~10–25s, progress advances per file
-- [ ] Immediate re-index → "0 notes changed", sub-second
-- [ ] Edit one note → exactly 1 file re-embedded
-- [ ] `touch` a note without editing → **0** files re-embedded (proves the hash tier)
-- [ ] Delete a note → `removed: 1`, chunks gone from search
-- [ ] Restart `npm run dev` → index loads from `data/` without a rebuild
-- [ ] RAG on: a real vault question cites `[1]`/`[2]`; sidebar populates before the first token
+- [x] `npm run build`, `npm run lint`, `npm run typecheck` all pass
+- [x] `ollama pull nomic-embed-text` → Vault tab flips to ready (confirm `:latest` detection)
+- [x] First index: 116 files, ~250–400 chunks, ~10–25s, progress advances per file
+- [x] Immediate re-index → "0 notes changed", sub-second
+- [x] Edit one note → exactly 1 file re-embedded
+- [x] `touch` a note without editing → **0** files re-embedded (proves the hash tier)
+- [x] Delete a note → `removed: 1`, chunks gone from search
+- [x] Restart `npm run dev` → index loads from `data/` without a rebuild
+- [x] RAG on: a real vault question cites `[1]`/`[2]`; sidebar populates before the first token
 - [ ] Click a source → Obsidian opens the right note (validates URI encoding on spaced filenames)
-- [ ] RAG off → same question answers ungrounded, no sources
-- [ ] Off-vault question → `no-match`, `ragNote` visible, answer still arrives
-- [ ] Abort mid-index → partial index persists, re-run resumes
-- [ ] `promptTokens` on a RAG turn is ~1500–2000 (proves `num_ctx` did not truncate the context)
-- [ ] Ollama stopped: offline state, clean re-index error, resumable mid-index failure
-- [ ] Vault degraded: unset path, bad path, a file not a directory, empty directory, `chmod 000`
-- [ ] Changed `KUMA_EMBED_MODEL` → rebuild prompt, not mixed vectors
-- [ ] `docker compose up --build` with the vault mounted; `down && up` reloads the index
+- [x] RAG off → same question answers ungrounded, no sources
+- [x] Off-vault question → `no-match`, `ragNote` visible, answer still arrives
+- [x] Abort mid-index → partial index persists, re-run resumes
+- [x] `promptTokens` on a RAG turn is ~1500–2000 (proves `num_ctx` did not truncate the context)
+- [x] Ollama stopped: offline state, clean re-index error, resumable mid-index failure
+- [x] Vault degraded: unset path, bad path, a file not a directory, empty directory, `chmod 000`
+- [x] Changed `KUMA_EMBED_MODEL` → rebuild prompt, not mixed vectors
+- [x] `docker compose up --build` with the vault mounted; `down && up` reloads the index
 
 ---
 

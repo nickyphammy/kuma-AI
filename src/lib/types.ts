@@ -49,6 +49,10 @@ export type UiMessage = ChatMessage & {
   model?: string;
   stats?: ChatStats;
   error?: string;
+  /** Notes that grounded this answer. Absent on plain (non-RAG) turns. */
+  sources?: VaultChunkRef[];
+  /** Why the vault was not used, when a RAG turn answered ungrounded. */
+  ragNote?: string;
 };
 
 /** One line of a `/api/ollama/pull` stream. */
@@ -104,7 +108,25 @@ export type VaultIndexStatus = {
   /** Chunks currently in the index. 0 until the first index run. */
   chunks: number;
   lastIndexedAt: string | null;
+  /** Notes whose mtime/size moved since the last index run. */
+  staleFiles: number;
+  /** Indexed notes no longer present in the vault. */
+  removedFiles: number;
   indexing: boolean;
+};
+
+/** One retrieved note chunk, as shown in citations and the vault panel. */
+export type VaultChunkRef = {
+  /** `${relPath}#${ordinal}` */
+  id: string;
+  relPath: string;
+  title: string;
+  /** Section heading, or "" when the whole note is one chunk. */
+  heading: string;
+  snippet: string;
+  /** Cosine similarity, 0-1. Comparable across chunks (vectors are unit-length). */
+  score: number;
+  obsidianUri: string;
 };
 
 export type CatalogEntry = {

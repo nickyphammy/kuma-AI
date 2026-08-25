@@ -68,7 +68,8 @@ export function ResourcePanel({ installed, onModelsChanged, enabled }: Props) {
   const totalDisk = installed.reduce((sum, m) => sum + m.size, 0);
 
   return (
-    <aside className="flex h-full w-[340px] shrink-0 flex-col border-l border-[var(--color-border)] bg-[var(--color-bg-elevated)]">
+    // The <aside> shell lives in RightRail, which owns the tab switch.
+    <div className="flex h-full min-h-0 flex-col">
       {/* Running models */}
       <div className="flex min-h-0 flex-1 flex-col">
         <header className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
@@ -197,6 +198,6 @@ export function ResourcePanel({ installed, onModelsChanged, enabled }: Props) {
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void confirmDelete()}
       />
-    </aside>
+    </div>
   );
 }

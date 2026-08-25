@@ -33,7 +33,10 @@ export type VaultConfig =
 export type RagTuning = {
   embedModel: string;
   topK: number;
+  /** Gate on the *best* hit: is this question about the vault at all? */
   minScore: number;
+  /** How far below the best hit a supporting note may score and still count. */
+  scoreDrop: number;
   contextChars: number;
   numCtx: number;
   embedBatch: number;
@@ -53,9 +56,22 @@ export function getRagTuning(): RagTuning {
   return {
     embedModel: process.env.KUMA_EMBED_MODEL?.trim() || "nomic-embed-text",
     topK: num("KUMA_RAG_TOP_K", 6),
-    // nomic-embed similarities cluster in 0.5-0.8, so this floor mostly guards
-    // the empty-index and nonsense-query cases rather than doing fine ranking.
-    minScore: num("KUMA_RAG_MIN_SCORE", 0.35),
+    // Relevance is decided in two steps, because "is this question about my
+    // notes at all?" and "how many notes should I include?" are different
+    // questions, and one threshold cannot answer both.
+    //
+    // `minScore` answers the first, and applies only to the best hit. Measured
+    // against a real vault, off-topic questions ("capital of Peru", "bake
+    // sourdough") top out around 0.57, while genuine questions score 0.67-0.85.
+    // A floor in that gap rejects the off-topic query outright rather than
+    // padding the prompt with the four least-irrelevant notes — which is what a
+    // low floor does, and it is how a model ends up inventing a connection.
+    minScore: num("KUMA_RAG_MIN_SCORE", 0.62),
+    // `scoreDrop` answers the second. Once a question is established as
+    // on-topic, supporting notes are admitted relative to the best hit rather
+    // than against a fixed bar, so a strong match brings its close neighbours
+    // and a marginal one does not drag in noise.
+    scoreDrop: num("KUMA_RAG_SCORE_DROP", 0.15),
     contextChars: num("KUMA_RAG_CONTEXT_CHARS", 6000),
     // Never leave this to Ollama's default. See the num_ctx gotcha in CLAUDE.md.
     numCtx: num("KUMA_RAG_NUM_CTX", 8192),
